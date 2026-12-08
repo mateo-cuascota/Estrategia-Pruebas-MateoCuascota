@@ -94,10 +94,28 @@ docker compose down               # detener todo
 
 ---
 
-## 📸 Capturas
+## 📸 Capturas e informe
+
+📄 **Informe en Word (editable):** [`Informe_Estrategia_Pruebas_MateoCuascota.docx`](Informe_Estrategia_Pruebas_MateoCuascota.docx). Incluye portada, explicación de cada ejercicio, las capturas como figuras, el cumplimiento de la rúbrica y la declaración de IA.
 
 | # | Qué muestra | Archivo |
 |---|---|---|
+| 1 | `mvn clean verify` en el contenedor: 79 pruebas en verde, PIT 27/27 y `BUILD SUCCESS` | `capturas/01-pruebas-en-verde.png` |
+| 2 | Informe HTML de PIT con 100 % | `capturas/02-informe-pit.png` |
+| 3 | Ejercicio B: las mismas 15 pruebas en H2 y en PostgreSQL (Testcontainers) | `capturas/03-postgres-testcontainers.png` |
+| 4 | Ejercicio C: contrato Pact, verificación del proveedor y WireMock | `capturas/04-pact-proveedor.png` |
+| 5 | Dashboard: resumen | `capturas/05-dashboard-resumen.png` |
+| 6 | Dashboard: pestaña Docker (al terminar y **en vivo**, con `postgres:16-alpine` corriendo) | `capturas/06-dashboard-docker.png`, `capturas/06b-docker-en-vivo.png` |
+| 7 | Ejercicio A: casos de prueba y cada mutante con la prueba que lo detectó | `capturas/07-ejercicio-a-mutantes.png` |
+| 8 | Dashboard: rúbrica comprobada (10/10) | `capturas/08-rubrica.png` |
+| 9 | Detalle de PIT de `CommissionTier.java` | `capturas/09-pit-commissiontier.png` |
+
+![Pruebas en verde](capturas/01-pruebas-en-verde.png)
+![Informe PIT](capturas/02-informe-pit.png)
+![Postgres con Testcontainers](capturas/03-postgres-testcontainers.png)
+![Verificación Pact](capturas/04-pact-proveedor.png)
+
+---|---|---|
 | 1 | `mvn clean verify` con las 79 pruebas en verde y `BUILD SUCCESS` | `capturas/01-pruebas-en-verde.png` |
 | 2 | Informe de PIT (`target/pit-reports/index.html`) con 100 % | `capturas/02-informe-pit.png` |
 | 3 | Pruebas de Postgres con Testcontainers (log o Docker Desktop) | `capturas/03-postgres-testcontainers.png` |

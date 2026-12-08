@@ -71,15 +71,14 @@ const PARAMETROS = {
     '333,35 × 1 % = 3,3335 → 3,33', '1234,56 × 2 % = 24,6912 → 24,69'],
   codigosInesperadosLanzanPaymentGatewayException: ['400', '401', '404', '500', '502', '503'].map((c) => `HTTP ${c} → lanza PaymentGatewayException`),
 };
+// Solo palabras completas: "segun" → "según", pero "segundo" no se toca
 const ACENTOS = [['segun', 'según'], ['limite', 'límite'], ['excepcion', 'excepción'], ['ningun', 'ningún'], ['transaccion', 'transacción'],
-  ['dias', 'días'], ['dia ', 'día '], ['unica', 'única'], ['interaccion', 'interacción'], ['aprobacion', 'aprobación'], ['conexion', 'conexión'],
-  ['invalido', 'inválido'], ['solicitud nula', 'solicitud nula'], ['valida', 'válida'], ['minimo', 'mínimo'], ['ultimo', 'último'],
-  ['senal', 'señal'], ['mas ', 'más '], ['instante', 'instante'], ['rapido', 'rápido']];
+  ['dia', 'día'], ['dias', 'días'], ['vacia', 'vacía'], ['vacio', 'vacío'], ['interaccion', 'interacción'], ['aprobacion', 'aprobación'], ['conexion', 'conexión'],
+  ['invalido', 'inválido'], ['valida', 'válida'], ['ultimo', 'último'], ['codigos', 'códigos']];
 
 function legible(nombreMetodo) {
   let t = nombreMetodo.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').toLowerCase();
-  t = t.replace(/\b(\d{3})(\d+)?/g, '$1$2');
-  ACENTOS.forEach(([a, b]) => { t = t.replace(new RegExp(`\\b${a}`, 'g'), b); });
+  ACENTOS.forEach(([a, b]) => { t = t.replace(new RegExp(`\\b${a}\\b`, 'g'), b); });
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
@@ -162,11 +161,17 @@ async function cargarPact() {
   return f ? getJSON(`${R}/pacts/${encodeURIComponent(f.name)}`) : null;
 }
 
+async function cargarCapturas() {
+  const lista = await getJSON('/capturas/');
+  return lista.filter((f) => f.type === 'file' && /\.(png|jpe?g)$/i.test(f.name)).map((f) => f.name);
+}
+
 async function cargarReportes() {
-  const [s, p, c] = await Promise.allSettled([cargarSuites(), cargarPit(), cargarPact()]);
+  const [s, p, c, k] = await Promise.allSettled([cargarSuites(), cargarPit(), cargarPact(), cargarCapturas()]);
   datos.suites = s.status === 'fulfilled' ? s.value : [];
   datos.pit = p.status === 'fulfilled' ? p.value : [];
   datos.pact = c.status === 'fulfilled' ? c.value : null;
+  datos.capturas = k.status === 'fulfilled' ? k.value : [];
   renderTodo();
 }
 
@@ -549,7 +554,13 @@ function renderRubrica() {
     ] },
     { titulo: 'Entrega reproducible y declaración del uso de IA', max: 1, items: [
       [datos.estado?.estado === 'ok', 'Todas las pruebas pasan con un solo comando descrito en el LEEME', '<code>mvn clean verify</code> (o <code>docker compose up</code>)'],
-      ['manual', 'Capturas de las pruebas en verde y del informe de PIT', 'agregar 4 imágenes en <code>capturas/</code>: este dashboard sirve para tomarlas'],
+      (() => {
+        const caps = datos.capturas || [];
+        const verde = caps.some((n) => n.startsWith('01-')), pit = caps.some((n) => n.startsWith('02-'));
+        return verde && pit
+          ? [true, `Capturas de las pruebas en verde y del informe de PIT (${caps.length} en capturas/)`, caps.map((n) => `<code>${esc(n)}</code>`).join(' · ')]
+          : ['manual', 'Capturas de las pruebas en verde y del informe de PIT', 'agregar en <code>capturas/</code> al menos 01-pruebas-en-verde.png y 02-informe-pit.png'];
+      })(),
       [true, 'Declaración de la herramienta de IA: para qué y qué se cambió por criterio propio', enlace('LEEME.md#-declaración-del-uso-de-ia', 'LEEME: Declaración del uso de IA')],
     ] },
   ];
@@ -567,7 +578,9 @@ function renderRubrica() {
   }).join('');
   $('#rubrica').innerHTML = html;
   $('#rubrica-total').innerHTML = `<div class="panel rubrica-total"><div class="rubrica-total__nota" style="color:${total >= 9 ? 'var(--ok)' : 'var(--skip)'}">${total.toFixed(1)} / ${max}</div>
-    <div><b>Estimación según la rúbrica</b><p class="nota" style="margin:0">Con las capturas en <code>capturas/</code>, la entrega llega a ${max} / ${max}.</p></div></div>`;
+    <div><b>Estimación según la rúbrica</b><p class="nota" style="margin:0">${total >= max
+      ? 'Todos los criterios se cumplen con evidencia.'
+      : `Con las capturas en <code>capturas/</code>, la entrega llega a ${max} / ${max}.`}</p></div></div>`;
 }
 
 // =====================================================================================
