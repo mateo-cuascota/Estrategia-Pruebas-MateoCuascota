@@ -214,19 +214,6 @@ details.suite[open] > summary::before { content: "▾"; }
 details.suite table { border-top: 1px solid var(--line); }
 .error-msg { color: var(--fail); font-family: ui-monospace, Consolas, monospace; font-size: .78rem; white-space: pre-wrap; margin-top: 4px; }
 
-/* ============ rúbrica ============ */
-.rubrica-total { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-.rubrica-total__nota { font-size: 2.6rem; font-weight: 800; line-height: 1; }
-.criterio { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 14px; box-shadow: var(--shadow); overflow: hidden; }
-.criterio__cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); background: #fafbfc; }
-.criterio__cab h3 { margin: 0; font-size: 1rem; }
-.criterio__pts { font-weight: 800; font-size: 1.1rem; white-space: nowrap; }
-.criterio ul { list-style: none; margin: 0; padding: 6px 18px 12px; }
-.criterio li { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: .9rem; align-items: flex-start; }
-.criterio li:last-child { border-bottom: 0; }
-.criterio li .icono { width: 22px; flex-shrink: 0; text-align: center; }
-.criterio li .evidencia { display: block; color: var(--muted); font-size: .82rem; }
-
 .pie { color: var(--muted); font-size: .8rem; padding-bottom: 30px; }
 
 @media (max-width: 700px) {

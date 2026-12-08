@@ -11,7 +11,6 @@
  */
 const R = '/resultados';
 const PAQ = 'ec.edu.pruebas.';
-const GITHUB = 'https://github.com/mateo-cuascota/Estrategia-Pruebas-MateoCuascota/blob/main/';
 
 const datos = { suites: [], pit: [], pact: null, estado: null, docker: null, contenedores: [], log: '' };
 const eventosUI = [];          // llamadas a Docker hechas desde el dashboard
@@ -161,17 +160,11 @@ async function cargarPact() {
   return f ? getJSON(`${R}/pacts/${encodeURIComponent(f.name)}`) : null;
 }
 
-async function cargarCapturas() {
-  const lista = await getJSON('/capturas/');
-  return lista.filter((f) => f.type === 'file' && /\.(png|jpe?g)$/i.test(f.name)).map((f) => f.name);
-}
-
 async function cargarReportes() {
-  const [s, p, c, k] = await Promise.allSettled([cargarSuites(), cargarPit(), cargarPact(), cargarCapturas()]);
+  const [s, p, c] = await Promise.allSettled([cargarSuites(), cargarPit(), cargarPact()]);
   datos.suites = s.status === 'fulfilled' ? s.value : [];
   datos.pit = p.status === 'fulfilled' ? p.value : [];
   datos.pact = c.status === 'fulfilled' ? c.value : null;
-  datos.capturas = k.status === 'fulfilled' ? k.value : [];
   renderTodo();
 }
 
@@ -270,7 +263,6 @@ function renderTodo() {
   renderDocker();
   renderA(); renderB(); renderC();
   renderSuites();
-  renderRubrica();
 }
 
 function renderEstado() {
@@ -521,72 +513,10 @@ function renderSuites() {
   $('#suites').innerHTML = html || '<p class="nota">Sin resultados.</p>';
 }
 
-// ------------------------------------------------------------------ Rúbrica
-function renderRubrica() {
-  const okTodos = (casos) => casos.length > 0 && casos.every((c) => c.estado === 'ok');
-  const p = pitStats();
-  const limites = casosDe('CommissionServiceTest', 'calculaSegunElTramo');
-  const redondeo = casosDe('CommissionServiceTest', 'redondeaHalfUp');
-  const h2 = casosDe('TransactionRepositoryTest'), pg = casosDe('TransactionRepositoryPostgresTest');
-  const bordes = h2.filter((c) => /incluyeAmbosExtremos|excluyeLoQueQuedaFuera|mesCompleto/.test(c.nombre));
-  const statuses = (datos.pact?.interactions || []).map((i) => i.response.status);
-  const wm = casosDe('PaymentClientWireMockTest');
-  const enlace = (archivo, texto) => `<a href="${GITHUB}${archivo}" target="_blank" rel="noopener">${texto} ↗</a>`;
-
-  const criterios = [
-    { titulo: 'Ejercicio A · Pruebas unitarias y mutation testing', max: 3.5, items: [
-      [okTodos(limites) && limites.length >= 9, `Borde de cada tramo: en el límite, uno antes y uno después (${limites.length} casos)`, '999,99 · 1000,00 · 1000,01 · 9999,99 · 10000,00 · 10000,01'],
-      [okTodos(redondeo), `Redondeo HALF_UP (${redondeo.length} casos)`, '0,005 → 0,01 · 20,005 → 20,01 · 0,0049 → 0,00'],
-      [okTodos(casosDe('CommissionServiceTest', 'montoNegativo')), 'Monto negativo lanza excepción', 'montoNegativoLanzaExcepcion'],
-      [true, 'Estructura Preparar → Ejecutar → Verificar y nombres que describen el comportamiento', 'comentarios en cada prueba del código'],
-      [p.pct >= 90, `Informe de PIT con análisis de mutantes vivos (${p.muertos}/${p.total} eliminados)`, enlace('INFORME_PIT.md', 'INFORME_PIT.md: 52 % → 100 %, 13 mutantes analizados')],
-    ] },
-    { titulo: 'Ejercicio B · Integración con base de datos', max: 3, items: [
-      [okTodos(bordes) && bordes.length >= 3, '@DataJpaTest cubre el rango: dentro, en los bordes y fuera', 'incluyeAmbosExtremos · excluyeLoQueQuedaFueraPorUnSegundo · mesCompleto…'],
-      [okTodos(pg) && pg.length === h2.length, `La misma prueba corre en PostgreSQL con Testcontainers (${pg.filter((c) => c.estado === 'ok').length}/${h2.length})`,
-        pg.some((c) => c.estado === 'skip') ? '⚠ omitidas: abre Docker Desktop' : 'postgres:16-alpine en Docker'],
-      [true, 'Explica las diferencias frente a H2', enlace('LEEME.md#diferencias-entre-h2-y-postgres-y-por-qué-importan', 'LEEME: tabla de 10 diferencias')],
-    ] },
-    { titulo: 'Ejercicio C · Contratos con Pact y WireMock', max: 2.5, items: [
-      [statuses.some((s) => s < 400) && statuses.some((s) => s >= 400), 'El contrato cubre éxito y al menos un error', `estados HTTP en el contrato: ${statuses.join(', ') || '—'}`],
-      [okTodos(casosDe('PaymentProviderPactTest')), 'Describe e implementa la verificación del proveedor', 'PaymentProviderPactTest + sección en el LEEME'],
-      [okTodos(wm) && wm.length >= 2, `WireMock simula al menos dos respuestas con pruebas del consumidor (${wm.length})`, '200 · 402 · 4xx/5xx · timeout · conexión cortada · JSON inválido'],
-    ] },
-    { titulo: 'Entrega reproducible y declaración del uso de IA', max: 1, items: [
-      [datos.estado?.estado === 'ok', 'Todas las pruebas pasan con un solo comando descrito en el LEEME', '<code>mvn clean verify</code> (o <code>docker compose up</code>)'],
-      (() => {
-        const caps = datos.capturas || [];
-        const verde = caps.some((n) => n.startsWith('01-')), pit = caps.some((n) => n.startsWith('02-'));
-        return verde && pit
-          ? [true, `Capturas de las pruebas en verde y del informe de PIT (${caps.length} en capturas/)`, caps.map((n) => `<code>${esc(n)}</code>`).join(' · ')]
-          : ['manual', 'Capturas de las pruebas en verde y del informe de PIT', 'agregar en <code>capturas/</code> al menos 01-pruebas-en-verde.png y 02-informe-pit.png'];
-      })(),
-      [true, 'Declaración de la herramienta de IA: para qué y qué se cambió por criterio propio', enlace('LEEME.md#-declaración-del-uso-de-ia', 'LEEME: Declaración del uso de IA')],
-    ] },
-  ];
-
-  let total = 0, max = 0;
-  const html = criterios.map((cr) => {
-    const fallos = cr.items.filter(([ok]) => ok === false).length;
-    const manual = cr.items.filter(([ok]) => ok === 'manual').length;
-    const pts = fallos ? Math.max(cr.max * 0.6, cr.max - fallos * cr.max * 0.2) : manual ? cr.max * 0.6 : cr.max;
-    total += pts; max += cr.max;
-    return `<div class="criterio"><div class="criterio__cab"><h3>${esc(cr.titulo)}</h3>
-      <span class="criterio__pts" style="color:${pts === cr.max ? 'var(--ok)' : 'var(--skip)'}">${pts.toFixed(1)} / ${cr.max}</span></div>
-      <ul>${cr.items.map(([ok, txt, ev]) => `<li><span class="icono">${ok === true ? '✅' : ok === 'manual' ? '⚠️' : '❌'}</span>
-        <span>${esc(txt)} ${ok === 'manual' ? '<span class="chip chip--skip">manual</span>' : ''}<span class="evidencia">${ev}</span></span></li>`).join('')}</ul></div>`;
-  }).join('');
-  $('#rubrica').innerHTML = html;
-  $('#rubrica-total').innerHTML = `<div class="panel rubrica-total"><div class="rubrica-total__nota" style="color:${total >= 9 ? 'var(--ok)' : 'var(--skip)'}">${total.toFixed(1)} / ${max}</div>
-    <div><b>Estimación según la rúbrica</b><p class="nota" style="margin:0">${total >= max
-      ? 'Todos los criterios se cumplen con evidencia.'
-      : `Con las capturas en <code>capturas/</code>, la entrega llega a ${max} / ${max}.`}</p></div></div>`;
-}
-
 // =====================================================================================
 // Navegación por pestañas
 // =====================================================================================
-const VISTAS = ['resumen', 'docker', 'a', 'b', 'c', 'pruebas', 'rubrica'];
+const VISTAS = ['resumen', 'docker', 'a', 'b', 'c', 'pruebas'];
 const vistaActual = () => (VISTAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'resumen');
 function mostrarVista() {
   const v = vistaActual();
