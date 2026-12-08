@@ -1,0 +1,37 @@
+# Dashboard local de la Estrategia de Pruebas
+#
+#   docker compose up --build          → ejecuta las pruebas y abre http://localhost:8080
+#   docker compose run --rm pruebas    → vuelve a ejecutar las pruebas (el dashboard se actualiza solo)
+#   docker compose down                → detiene todo
+name: estrategia-pruebas
+
+services:
+  # Ejecuta mvn clean verify (79 pruebas + PIT) y publica los reportes en el volumen "resultados"
+  pruebas:
+    build: .
+    image: estrategia-pruebas
+    command: ["bash", "/scripts/ejecutar-pruebas.sh"]
+    environment:
+      # Testcontainers levanta Postgres como contenedor "hermano" usando el Docker del host
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./docker/ejecutar-pruebas.sh:/scripts/ejecutar-pruebas.sh:ro
+      - resultados:/resultados
+      - maven-cache:/root/.m2
+
+  # Frontend estático (nginx) que lee los reportes y los muestra
+  dashboard:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - resultados:/resultados:ro
+
+volumes:
+  resultados:
+  maven-cache:

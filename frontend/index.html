@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estrategia de Pruebas – Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <div>
+        <h1>Estrategia de Pruebas</h1>
+        <p class="subtitle">Mateo Cuascota · ISWZ2202 Diseño y Arquitectura de Software</p>
+      </div>
+      <div id="estado" class="estado estado--cargando">Cargando…</div>
+    </div>
+    <nav class="wrap tabs" id="tabs">
+      <a href="#resumen" class="tab tab--activa">Resumen</a>
+      <a href="#ejercicio-a" class="tab">A · Unit + PIT</a>
+      <a href="#ejercicio-b" class="tab">B · Base de datos</a>
+      <a href="#ejercicio-c" class="tab">C · Pact + WireMock</a>
+      <a href="#pruebas" class="tab">Todas las pruebas</a>
+    </nav>
+  </header>
+
+  <main class="wrap" id="app">
+    <section id="vacio" class="vacio" hidden>
+      <h2>Aún no hay resultados</h2>
+      <p>Ejecuta las pruebas con Docker y esta página se actualizará sola:</p>
+      <pre>docker compose up --build</pre>
+    </section>
+
+    <!-- RESUMEN -->
+    <section id="resumen" class="seccion">
+      <div class="kpis" id="kpis"></div>
+      <div class="ejercicios" id="tarjetas-ejercicios"></div>
+    </section>
+
+    <!-- EJERCICIO A -->
+    <section id="ejercicio-a" class="seccion">
+      <h2>Ejercicio A · Pruebas unitarias + Mockito + PIT</h2>
+      <p class="nota">Comisión por tramos: ≤ 1 000 → 1 % · ≤ 10 000 → 2 % · &gt; 10 000 → 3 %, con redondeo HALF_UP a 2 decimales.</p>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Mutation testing (PIT)</h3>
+          <div id="pit-resumen"></div>
+          <p class="enlaces"><a href="/resultados/pit-reports/index.html" target="_blank" rel="noopener">Abrir informe HTML completo de PIT ↗</a></p>
+        </div>
+        <div class="panel">
+          <h3>Mutantes por clase</h3>
+          <div id="pit-clases"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Detalle de mutantes</h3>
+        <div class="filtros">
+          <label><input type="checkbox" id="solo-vivos"> Mostrar solo vivos / sin cobertura</label>
+        </div>
+        <div id="pit-tabla" class="tabla-scroll"></div>
+      </div>
+    </section>
+
+    <!-- EJERCICIO B -->
+    <section id="ejercicio-b" class="seccion">
+      <h2>Ejercicio B · Integración con base de datos</h2>
+      <p class="nota">Las mismas 15 pruebas de <code>TransactionRepository</code> en H2 (en memoria) y en PostgreSQL 16 (Testcontainers).</p>
+      <div class="grid-2" id="bd-comparacion"></div>
+      <div class="panel">
+        <h3>Datos de prueba: bordes de enero 2026</h3>
+        <div class="linea-tiempo">
+          <div class="evento evento--fuera"><span>2025-12-31 23:59:59</span><b>FUERA</b><em>50.00</em></div>
+          <div class="evento evento--borde"><span>2026-01-01 00:00:00</span><b>BORDE</b><em>100.00</em></div>
+          <div class="evento evento--dentro"><span>2026-01-15 12:30:00</span><b>DENTRO</b><em>200.00</em></div>
+          <div class="evento evento--borde"><span>2026-01-31 23:59:59</span><b>BORDE</b><em>300.00</em></div>
+          <div class="evento evento--fuera"><span>2026-02-01 00:00:00</span><b>FUERA</b><em>400.00</em></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Resultado por prueba (H2 vs Postgres)</h3>
+        <div id="bd-tabla" class="tabla-scroll"></div>
+      </div>
+    </section>
+
+    <!-- EJERCICIO C -->
+    <section id="ejercicio-c" class="seccion">
+      <h2>Ejercicio C · Contratos con Pact + WireMock</h2>
+      <div class="panel">
+        <h3>Contrato <code>POST /payments/authorize</code></h3>
+        <p class="nota" id="pact-meta"></p>
+        <div id="pact-interacciones" class="grid-2"></div>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Verificación del contrato</h3>
+          <div id="pact-pruebas"></div>
+        </div>
+        <div class="panel">
+          <h3>Simulaciones con WireMock</h3>
+          <div id="wiremock-pruebas"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TODAS LAS PRUEBAS -->
+    <section id="pruebas" class="seccion">
+      <h2>Todas las pruebas</h2>
+      <div class="filtros">
+        <input type="search" id="buscar" placeholder="Buscar prueba o clase…">
+      </div>
+      <div id="suites"></div>
+      <p class="enlaces"><a href="/resultados/build.log" target="_blank" rel="noopener">Ver log completo de Maven ↗</a></p>
+    </section>
+  </main>
+
+  <footer class="wrap pie">
+    Datos leídos de <code>/resultados</code> (Surefire, PIT y Pact) · se actualiza automáticamente mientras las pruebas corren.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

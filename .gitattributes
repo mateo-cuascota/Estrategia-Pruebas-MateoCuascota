@@ -1,0 +1,3 @@
+# Los scripts de shell deben conservar LF para ejecutarse dentro de Linux/Docker
+*.sh text eol=lf
+docker/nginx.conf text eol=lf

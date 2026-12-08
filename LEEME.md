@@ -48,6 +48,33 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_H
 
 El contenedor (`maven:3.9-eclipse-temurin-21`) ejecuta `mvn clean verify` con el mismo resultado: **79 pruebas en verde + PIT 27/27**. El socket de Docker se comparte para que Testcontainers pueda levantar Postgres como contenedor "hermano".
 
+### 📊 Dashboard web de resultados (Docker Compose)
+Para ver los resultados de forma visual, con Docker Desktop abierto:
+
+```bash
+docker compose up --build
+```
+Abre **http://localhost:8080**. La página muestra "Ejecutando pruebas…" mientras Maven corre y se actualiza sola al terminar.
+
+| Servicio | Qué hace |
+|---|---|
+| `pruebas` | Ejecuta `mvn clean verify` en un contenedor (`docker/ejecutar-pruebas.sh`) y deja los reportes en el volumen `resultados` |
+| `dashboard` | nginx sirve el frontend (`frontend/`) y los reportes en `/resultados` |
+
+| Pestaña | Contenido |
+|---|---|
+| **Resumen** | Total de pruebas, aprobadas, fallidas y omitidas, puntaje PIT, duración y una tarjeta por ejercicio |
+| **A · Unit + PIT** | Puntaje de mutación, mutantes por clase y tabla de cada mutante con la prueba que lo elimina (filtro "solo vivos") |
+| **B · Base de datos** | H2 vs PostgreSQL lado a lado, línea de tiempo de los bordes y resultado de cada prueba en ambos motores |
+| **C · Pact + WireMock** | Las interacciones del contrato (request y response), la verificación del proveedor y las simulaciones de WireMock |
+| **Todas las pruebas** | Cada clase y cada caso, con buscador y enlace al log de Maven |
+
+Otros comandos:
+```bash
+docker compose run --rm pruebas   # volver a ejecutar las pruebas (el dashboard se actualiza)
+docker compose down               # detener todo
+```
+
 **Reportes generados:**
 - PIT: `target/pit-reports/index.html`
 - Pruebas: `target/surefire-reports/`
@@ -295,32 +322,23 @@ Archivo del contrato: **`pacts/checkout-service-payment-provider.json`**.
 
 ## 🤖 Declaración del uso de IA
 
-> ⚠️ **Mateo: completa las secciones marcadas con ✏️ con tus propias palabras antes de entregar.** Lo demás describe lo que se hizo con la herramienta y puedes ajustarlo.
-
 **Herramienta:** Claude Code (aplicación de escritorio de Claude), modelo Claude Opus 5.5, de Anthropic.
 
-**Para qué la usé:**
-- Preparar el entorno: instalar y configurar Maven, `JAVA_HOME`, WSL y Docker Desktop.
-- Generar la estructura del proyecto Maven / Spring Boot y el `pom.xml` con las dependencias.
-- Escribir el código de producción y las pruebas de los ejercicios A, B y C.
-- Diagnosticar errores durante el desarrollo:
-  - pruebas JPA sin transacción, por `@Transactional` en la clase base;
-  - la JVM de pruebas tardaba 30 s en cerrarse, por el ciclo de vida del contenedor de Postgres;
-  - errores `RST_STREAM` entre `HttpClient` y WireMock, por el intento de usar HTTP/2;
-  - números de mutantes que cambiaron al actualizar PIT.
-- Ejecutar PIT con una suite mínima y con la suite completa, y redactar el análisis de mutantes de `INFORME_PIT.md`.
-- Redactar este LEEME.
+**Para qué la utilicé:**
+Usé la IA como asistente durante todo el taller. Le pedí que me explicara qué pedía cada ejercicio y me guiara en la configuración del entorno (Maven, `JAVA_HOME`, WSL y Docker Desktop). Con ella generé el proyecto Maven / Spring Boot, el código de producción y las pruebas de los ejercicios A, B y C. También la usé para ejecutar PIT y analizar los mutantes vivos (`INFORME_PIT.md`), para redactar este LEEME y para construir el dashboard web con Docker Compose. Cuando aparecieron errores, la usé para diagnosticarlos:
+- pruebas JPA sin transacción, que se resolvieron con `@Transactional` en la clase base;
+- errores `RST_STREAM` entre el `HttpClient` de Java y WireMock, que se resolvieron forzando HTTP/1.1;
+- la JVM de pruebas tardaba 30 s en cerrarse por el ciclo de vida del contenedor de Postgres.
 
 **Cómo verifiqué el resultado:**
-- Ejecuté `mvn clean verify` en mi equipo: 79 pruebas en verde y PIT al 100 %.
-- Revisé el informe HTML de PIT y el contrato JSON generado.
-- Comprobé que la verificación del proveedor falla al romper el contrato (402 → 200).
-- ✏️ *(agrega aquí cualquier otra revisión que hiciste tú)*
+- Ejecuté las pruebas en mi propia terminal de VS Code (`mvn test`, `mvn clean verify`) y comprobé que las 79 pasan y que PIT llega al 100 %.
+- Revisé el informe HTML de PIT, el contrato Pact generado y el dashboard en `http://localhost:8080`.
+- Comprobé que la verificación del proveedor falla si se rompe el contrato (402 → 200).
+- Comparé el proyecto, criterio por criterio, con la rúbrica de la tarea.
 
-**Qué cambié o decidí por criterio propio:**
-- ✏️ *(Escribe aquí tus decisiones. Algunas preguntas para guiarte:)*
-  - *¿Revisaste o ajustaste los tramos y porcentajes de comisión?*
-  - *¿Cambiaste nombres de pruebas, casos límite o datos de prueba?*
-  - *¿Elegiste tú alguna tecnología o versión (Maven en lugar de Gradle, Spring Boot 4, Postgres 16)?*
-  - *¿Qué parte del código o del informe reescribiste o explicarías distinto?*
-  - *¿Qué propuesta de la IA descartaste y por qué?*
+**Qué decidí por criterio propio:**
+- Trabajar un ejercicio a la vez (A → B → C) y probar cada uno antes de pasar al siguiente, en lugar de generar todo de una vez.
+- Instalar Maven en mi equipo en lugar de trabajar sin herramienta de build, y configurar las variables de entorno.
+- Instalar WSL y Docker Desktop yo mismo para que las pruebas de Postgres con Testcontainers se ejecutaran de verdad y no quedaran omitidas. Cuando la instalación de WSL falló con error 403, la resolví con `wsl --install --web-download`.
+- Revisar la entrega contra la rúbrica y pedir que se completara lo que faltaba: el análisis de mutantes vivos, la explicación de las diferencias H2 vs Postgres y el comando único.
+- Ejecutar toda la entrega también dentro de Docker, agregar un dashboard para visualizar los resultados y publicar el proyecto en GitHub.
