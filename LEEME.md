@@ -5,9 +5,46 @@
 
 ---
 
+## 🧰 Qué se necesita para que funcione
+
+| Requisito | ¿Obligatorio? | Para qué | Cómo comprobarlo |
+|---|---|---|---|
+| **JDK 21** (Java 21) | ✅ Sí | Compilar y ejecutar el proyecto. Con Java 17 o anterior **no compila** | `java -version` → debe decir `21` |
+| **Maven 3.9 o superior** | ✅ Sí | Ejecutar el comando `mvn clean verify` (pruebas + PIT) | `mvn -v` → muestra la versión de Maven y `Java version: 21` |
+| **`JAVA_HOME`** apuntando al JDK 21 | ✅ Sí | Maven lo usa para encontrar Java | `mvn -v` debe mostrar Java 21 |
+| **Internet** (solo la primera vez) | ✅ Sí | Maven descarga las dependencias; con Docker, también la imagen `postgres:16-alpine` | — |
+| **Docker Desktop abierto** | ⚪ Opcional | Ejecutar las 15 pruebas con **PostgreSQL real** (Testcontainers) y el dashboard | `docker version` responde sin error |
+| **Git** | ⚪ Opcional | Clonar el repositorio (también se puede descargar como ZIP desde GitHub) | `git --version` |
+| **VS Code** + *Extension Pack for Java* | ⚪ Opcional | Abrir el proyecto y ver las pruebas en la vista **Testing** | — |
+
+### Pasos para ejecutarlo
+1. Clonar el repositorio y entrar a la carpeta:
+   ```bash
+   git clone https://github.com/mateo-cuascota/Estrategia-Pruebas-MateoCuascota.git
+   cd Estrategia-Pruebas-MateoCuascota
+   ```
+2. Comprobar Java y Maven: `java -version` y `mvn -v`.
+3. *(Opcional)* Abrir **Docker Desktop** y esperar a que diga **Engine running**.
+4. Ejecutar desde la terminal (o la terminal de VS Code):
+   ```bash
+   mvn clean verify
+   ```
+5. Revisar el resultado:
+
+| Situación | Resultado esperado en la terminal |
+|---|---|
+| **Con Docker abierto** | `Tests run: 79, Failures: 0, Errors: 0, Skipped: 0` · PIT `Killed 27 (100%)` · `BUILD SUCCESS` |
+| **Sin Docker** | `Tests run: 79, Failures: 0, Errors: 0, Skipped: 15` · PIT `Killed 27 (100%)` · `BUILD SUCCESS` |
+
+> **Sin Docker** las 15 pruebas de PostgreSQL se **omiten** (no fallan) y aparece una línea `ERROR ... Could not find a valid Docker environment`. Es un aviso de Testcontainers que explica por qué las omite; el build termina igual con `BUILD SUCCESS`. La evidencia de esas pruebas en PostgreSQL está en las capturas `03-postgres-testcontainers.png` y `06b-docker-en-vivo.png`.
+
+> En esta entrega lo que se ejecuta son **las pruebas** (no hace falta iniciar la aplicación). Los reportes quedan en `target/surefire-reports/` (pruebas) y `target/pit-reports/index.html` (PIT).
+
+---
+
 ## ▶ Ejecutar todo con un solo comando
 
-**Requisitos:** JDK 21, Maven 3.9 o superior y **Docker Desktop abierto** (para Postgres).
+**Requisitos:** ver [Qué se necesita para que funcione](#-qué-se-necesita-para-que-funcione).
 
 ```bash
 mvn clean verify
