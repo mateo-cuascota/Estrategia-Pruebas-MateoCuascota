@@ -1,0 +1,6 @@
+target/
+capturas/
+.git/
+.idea/
+.vscode/
+*.iml
