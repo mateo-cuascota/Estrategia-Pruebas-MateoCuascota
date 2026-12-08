@@ -69,7 +69,6 @@ Abre **http://localhost:8080**. La primera ejecución empieza sola; después se 
 | **B · Base de datos** | H2 vs PostgreSQL lado a lado, línea de tiempo de los bordes, cada prueba en ambos motores y por qué no basta con H2 |
 | **C · Pact + WireMock** | Flujo consumidor → contrato → proveedor, las interacciones (éxito 200 y error 402) y los fallos simulados con WireMock |
 | **Todas las pruebas** | Cada clase y caso con buscador y enlace al log de Maven |
-| **📋 Rúbrica** | Cada criterio de la rúbrica comprobado con los resultados reales y una nota estimada |
 
 **Cómo se "llama a Docker":** el contenedor `dashboard` monta `/var/run/docker.sock`, y nginx publica **solo tres operaciones** de la API de Docker:
 
@@ -105,8 +104,7 @@ docker compose down               # detener todo
 | 5 | Dashboard: resumen | `capturas/05-dashboard-resumen.png` |
 | 6 | Dashboard: pestaña Docker (al terminar y **en vivo**, con `postgres:16-alpine` corriendo) | `capturas/06-dashboard-docker.png`, `capturas/06b-docker-en-vivo.png` |
 | 7 | Ejercicio A: casos de prueba y cada mutante con la prueba que lo detectó | `capturas/07-ejercicio-a-mutantes.png` |
-| 8 | Dashboard: rúbrica comprobada (10/10) | `capturas/08-rubrica.png` |
-| 9 | Detalle de PIT de `CommissionTier.java` | `capturas/09-pit-commissiontier.png` |
+| 8 | Detalle de PIT de `CommissionTier.java` | `capturas/09-pit-commissiontier.png` |
 
 ![Pruebas en verde](capturas/01-pruebas-en-verde.png)
 ![Informe PIT](capturas/02-informe-pit.png)
