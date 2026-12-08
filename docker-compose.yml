@@ -1,7 +1,7 @@
 # Dashboard local de la Estrategia de Pruebas
 #
 #   docker compose up --build          → ejecuta las pruebas y abre http://localhost:8080
-#   docker compose run --rm pruebas    → vuelve a ejecutar las pruebas (el dashboard se actualiza solo)
+#   (en el dashboard, botón "Ejecutar pruebas en Docker" para repetir)
 #   docker compose down                → detiene todo
 name: estrategia-pruebas
 
@@ -10,6 +10,7 @@ services:
   pruebas:
     build: .
     image: estrategia-pruebas
+    container_name: estrategia-pruebas-runner
     command: ["bash", "/scripts/ejecutar-pruebas.sh"]
     environment:
       # Testcontainers levanta Postgres como contenedor "hermano" usando el Docker del host
@@ -22,15 +23,17 @@ services:
       - resultados:/resultados
       - maven-cache:/root/.m2
 
-  # Frontend estático (nginx) que lee los reportes y los muestra
+  # Frontend (nginx): muestra los reportes y consulta Docker (solo lectura + arrancar "pruebas")
   dashboard:
     image: nginx:1.27-alpine
+    container_name: estrategia-pruebas-dashboard
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"   # solo accesible desde este equipo
     volumes:
       - ./frontend:/usr/share/nginx/html:ro
-      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
       - resultados:/resultados:ro
+      - /var/run/docker.sock:/var/run/docker.sock
 
 volumes:
   resultados:

@@ -54,24 +54,36 @@ Para ver los resultados de forma visual, con Docker Desktop abierto:
 ```bash
 docker compose up --build
 ```
-Abre **http://localhost:8080**. La página muestra "Ejecutando pruebas…" mientras Maven corre y se actualiza sola al terminar.
+Abre **http://localhost:8080**. La primera ejecución empieza sola; después se puede repetir con el botón **"▶ Ejecutar pruebas en Docker"**.
 
-| Servicio | Qué hace |
-|---|---|
-| `pruebas` | Ejecuta `mvn clean verify` en un contenedor (`docker/ejecutar-pruebas.sh`) y deja los reportes en el volumen `resultados` |
-| `dashboard` | nginx sirve el frontend (`frontend/`) y los reportes en `/resultados` |
+| Servicio | Contenedor | Qué hace |
+|---|---|---|
+| `pruebas` | `estrategia-pruebas-runner` | Ejecuta `mvn clean verify` (`docker/ejecutar-pruebas.sh`) y deja los reportes en el volumen `resultados` |
+| `dashboard` | `estrategia-pruebas-dashboard` | nginx sirve el frontend (`frontend/`), los reportes en `/resultados` y un acceso **restringido** a la API de Docker en `/docker` |
 
 | Pestaña | Contenido |
 |---|---|
-| **Resumen** | Total de pruebas, aprobadas, fallidas y omitidas, puntaje PIT, duración y una tarjeta por ejercicio |
-| **A · Unit + PIT** | Puntaje de mutación, mutantes por clase y tabla de cada mutante con la prueba que lo elimina (filtro "solo vivos") |
-| **B · Base de datos** | H2 vs PostgreSQL lado a lado, línea de tiempo de los bordes y resultado de cada prueba en ambos motores |
-| **C · Pact + WireMock** | Las interacciones del contrato (request y response), la verificación del proveedor y las simulaciones de WireMock |
-| **Todas las pruebas** | Cada clase y cada caso, con buscador y enlace al log de Maven |
+| **Resumen** | Estado general (¿todo pasa?), indicadores y una tarjeta por ejercicio explicada en lenguaje simple |
+| **🐳 Docker** | Conexión con Docker Engine (versión y plataforma), botón para ejecutar las pruebas, **etapas de la ejecución en vivo**, **contenedores en vivo** (runner, PostgreSQL temporal de Testcontainers, Ryuk) y **registro de llamadas a Docker** |
+| **A · Unitarias + PIT** | Tramos, casos de límite y redondeo con sus valores, validaciones, puntaje PIT y cada mutante explicado en español con la prueba que lo detectó |
+| **B · Base de datos** | H2 vs PostgreSQL lado a lado, línea de tiempo de los bordes, cada prueba en ambos motores y por qué no basta con H2 |
+| **C · Pact + WireMock** | Flujo consumidor → contrato → proveedor, las interacciones (éxito 200 y error 402) y los fallos simulados con WireMock |
+| **Todas las pruebas** | Cada clase y caso con buscador y enlace al log de Maven |
+| **📋 Rúbrica** | Cada criterio de la rúbrica comprobado con los resultados reales y una nota estimada |
+
+**Cómo se "llama a Docker":** el contenedor `dashboard` monta `/var/run/docker.sock`, y nginx publica **solo tres operaciones** de la API de Docker:
+
+| Ruta del dashboard | API de Docker | Para qué |
+|---|---|---|
+| `GET /docker/version` | `GET /version` | Mostrar que hay conexión y la versión |
+| `GET /docker/containers/json?all=1` | `GET /containers/json` | Ver los contenedores en vivo |
+| `POST /docker/ejecutar` | `POST /containers/estrategia-pruebas-runner/start` | Botón "Ejecutar pruebas en Docker" |
+
+Cualquier otra ruta de `/docker/` devuelve 404, y un método distinto devuelve 403. El puerto se publica solo en `127.0.0.1`, así que el dashboard no es accesible desde otros equipos de la red.
 
 Otros comandos:
 ```bash
-docker compose run --rm pruebas   # volver a ejecutar las pruebas (el dashboard se actualiza)
+docker compose run --rm pruebas   # volver a ejecutar desde la terminal
 docker compose down               # detener todo
 ```
 
@@ -332,7 +344,7 @@ Usé la IA como asistente durante todo el taller. Le pedí que me explicara qué
 
 **Cómo verifiqué el resultado:**
 - Ejecuté las pruebas en mi propia terminal de VS Code (`mvn test`, `mvn clean verify`) y comprobé que las 79 pasan y que PIT llega al 100 %.
-- Revisé el informe HTML de PIT, el contrato Pact generado y el dashboard en `http://localhost:8080`.
+- Revisé el informe HTML de PIT, el contrato Pact generado y el dashboard en `http://localhost:8080`, incluida una ejecución lanzada desde el botón que llama a Docker.
 - Comprobé que la verificación del proveedor falla si se rompe el contrato (402 → 200).
 - Comparé el proyecto, criterio por criterio, con la rúbrica de la tarea.
 

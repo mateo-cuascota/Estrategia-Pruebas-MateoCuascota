@@ -9,112 +9,213 @@
 <body>
   <header class="topbar">
     <div class="wrap topbar__inner">
-      <div>
-        <h1>Estrategia de Pruebas</h1>
-        <p class="subtitle">Mateo Cuascota · ISWZ2202 Diseño y Arquitectura de Software</p>
+      <div class="marca">
+        <div class="marca__logo">✓</div>
+        <div>
+          <h1>Estrategia de Pruebas</h1>
+          <p class="subtitle">Mateo Cuascota · ISWZ2202 Diseño y Arquitectura de Software</p>
+        </div>
       </div>
-      <div id="estado" class="estado estado--cargando">Cargando…</div>
+      <div class="indicadores">
+        <span id="docker-pill" class="pill pill--gris" title="Conexión con Docker Engine">🐳 Docker…</span>
+        <span id="estado-pill" class="pill pill--gris">Cargando…</span>
+      </div>
     </div>
     <nav class="wrap tabs" id="tabs">
-      <a href="#resumen" class="tab tab--activa">Resumen</a>
-      <a href="#ejercicio-a" class="tab">A · Unit + PIT</a>
-      <a href="#ejercicio-b" class="tab">B · Base de datos</a>
-      <a href="#ejercicio-c" class="tab">C · Pact + WireMock</a>
-      <a href="#pruebas" class="tab">Todas las pruebas</a>
+      <a href="#resumen" data-vista="resumen" class="tab">Resumen</a>
+      <a href="#docker" data-vista="docker" class="tab">🐳 Docker</a>
+      <a href="#a" data-vista="a" class="tab"><b>A</b> Unitarias + PIT</a>
+      <a href="#b" data-vista="b" class="tab"><b>B</b> Base de datos</a>
+      <a href="#c" data-vista="c" class="tab"><b>C</b> Pact + WireMock</a>
+      <a href="#pruebas" data-vista="pruebas" class="tab">Todas las pruebas</a>
+      <a href="#rubrica" data-vista="rubrica" class="tab">📋 Rúbrica</a>
     </nav>
   </header>
 
-  <main class="wrap" id="app">
-    <section id="vacio" class="vacio" hidden>
-      <h2>Aún no hay resultados</h2>
-      <p>Ejecuta las pruebas con Docker y esta página se actualizará sola:</p>
-      <pre>docker compose up --build</pre>
-    </section>
+  <main class="wrap">
 
-    <!-- RESUMEN -->
-    <section id="resumen" class="seccion">
+    <!-- ===================================================== RESUMEN -->
+    <section class="vista" id="vista-resumen">
+      <div id="hero" class="hero"></div>
       <div class="kpis" id="kpis"></div>
-      <div class="ejercicios" id="tarjetas-ejercicios"></div>
+
+      <h2 class="titulo">¿Qué se probó?</h2>
+      <div class="tarjetas" id="tarjetas-ejercicios"></div>
+
+      <div class="ayuda">
+        <b>Cómo leer este panel:</b>
+        <span class="chip chip--ok">✔ Pasó</span> la prueba confirmó el comportamiento esperado ·
+        <span class="chip chip--fail">✘ Falló</span> el código no hace lo esperado ·
+        <span class="chip chip--skip">⏭ Omitida</span> no se ejecutó (por ejemplo, sin Docker).
+        Los datos vienen de los reportes de Maven (Surefire), PIT y Pact que genera el contenedor de pruebas.
+      </div>
     </section>
 
-    <!-- EJERCICIO A -->
-    <section id="ejercicio-a" class="seccion">
-      <h2>Ejercicio A · Pruebas unitarias + Mockito + PIT</h2>
-      <p class="nota">Comisión por tramos: ≤ 1 000 → 1 % · ≤ 10 000 → 2 % · &gt; 10 000 → 3 %, con redondeo HALF_UP a 2 decimales.</p>
-      <div class="grid-2">
-        <div class="panel">
-          <h3>Mutation testing (PIT)</h3>
-          <div id="pit-resumen"></div>
-          <p class="enlaces"><a href="/resultados/pit-reports/index.html" target="_blank" rel="noopener">Abrir informe HTML completo de PIT ↗</a></p>
+    <!-- ===================================================== DOCKER -->
+    <section class="vista" id="vista-docker">
+      <h2 class="titulo">🐳 Ejecución en Docker</h2>
+      <p class="intro">Las pruebas no corren en este navegador: el dashboard <b>llama a Docker</b> para arrancar un contenedor con Java 21 y Maven,
+        que ejecuta <code>mvn clean verify</code>. Durante el Ejercicio B, Testcontainers <b>vuelve a llamar a Docker</b> para crear una base PostgreSQL temporal.</p>
+
+      <div class="grid-3">
+        <div class="panel" id="docker-conexion"></div>
+        <div class="panel panel--accion">
+          <h3>Ejecutar las pruebas</h3>
+          <p class="nota">Envía <code>POST /containers/estrategia-pruebas-runner/start</code> al Docker Engine.</p>
+          <button id="btn-ejecutar" class="boton">▶ Ejecutar pruebas en Docker</button>
+          <p class="nota" id="ejecutar-msg"></p>
         </div>
-        <div class="panel">
-          <h3>Mutantes por clase</h3>
-          <div id="pit-clases"></div>
-        </div>
+        <div class="panel" id="docker-ultima"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Etapas de la ejecución</h3>
+        <ol class="pipeline" id="pipeline"></ol>
+      </div>
+
+      <div class="panel">
+        <h3>Contenedores en vivo <small class="nota" id="contenedores-hora"></small></h3>
+        <p class="nota">Los contenedores del proyecto y los que crea Testcontainers. El de PostgreSQL vive solo unos segundos, durante el Ejercicio B.</p>
+        <div id="contenedores" class="tabla-scroll"></div>
       </div>
       <div class="panel">
-        <h3>Detalle de mutantes</h3>
-        <div class="filtros">
-          <label><input type="checkbox" id="solo-vivos"> Mostrar solo vivos / sin cobertura</label>
+        <h3>Llamadas a Docker</h3>
+        <p class="nota">Acciones del dashboard y mensajes de Testcontainers en el log de Maven (lo más reciente arriba).</p>
+        <ul class="feed" id="feed"></ul>
+      </div>
+    </section>
+
+    <!-- ===================================================== EJERCICIO A -->
+    <section class="vista" id="vista-a">
+      <h2 class="titulo"><span class="letra">A</span> Pruebas unitarias + Mockito + PIT</h2>
+      <p class="intro"><code>CommissionService</code> calcula la comisión de una venta según su tramo. Los tramos vienen de un
+        <code>TierProvider</code> que en las pruebas se reemplaza por un <b>mock de Mockito</b>.</p>
+
+      <div class="tramos">
+        <div class="tramo"><span>0 – 1 000,00</span><b>1 %</b></div>
+        <div class="tramo"><span>1 000,01 – 10 000,00</span><b>2 %</b></div>
+        <div class="tramo"><span>más de 10 000,00</span><b>3 %</b></div>
+        <div class="tramo tramo--nota"><span>Redondeo</span><b>HALF_UP · 2 decimales</b></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel"><h3>Límites entre tramos</h3><p class="nota">En el límite, uno antes y uno después.</p><div id="a-limites"></div></div>
+        <div class="panel"><h3>Redondeo</h3><p class="nota">Monto → valor exacto → valor redondeado.</p><div id="a-redondeo"></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="panel"><h3>Validaciones y errores</h3><div id="a-validaciones"></div></div>
+        <div class="panel"><h3>Mockito y otras pruebas</h3><div id="a-otras"></div></div>
+      </div>
+
+      <h2 class="titulo">Mutation testing con PIT</h2>
+      <div class="ayuda">
+        <b>¿Qué es un mutante?</b> PIT introduce errores pequeños y a propósito en el código (por ejemplo, cambia <code>&lt;</code> por <code>&lt;=</code>)
+        y vuelve a correr las pruebas. Si alguna prueba falla, el mutante queda <b>eliminado</b>: las pruebas detectaron el error.
+        Si todas siguen pasando, el mutante está <b>vivo</b> y falta una prueba.
+        <a href="https://github.com/mateo-cuascota/Estrategia-Pruebas-MateoCuascota/blob/main/INFORME_PIT.md" target="_blank" rel="noopener">Ver INFORME_PIT.md ↗</a>
+      </div>
+      <div class="grid-2">
+        <div class="panel"><h3>Puntaje de mutación</h3><div id="pit-resumen"></div>
+          <p class="enlaces"><a href="/resultados/pit-reports/index.html" target="_blank" rel="noopener">Abrir informe HTML de PIT ↗</a></p></div>
+        <div class="panel"><h3>Mutantes por clase</h3><div id="pit-clases"></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel__cabecera">
+          <h3>Cada mutante y la prueba que lo eliminó</h3>
+          <label class="check"><input type="checkbox" id="solo-vivos"> Solo vivos / sin cobertura</label>
         </div>
         <div id="pit-tabla" class="tabla-scroll"></div>
       </div>
     </section>
 
-    <!-- EJERCICIO B -->
-    <section id="ejercicio-b" class="seccion">
-      <h2>Ejercicio B · Integración con base de datos</h2>
-      <p class="nota">Las mismas 15 pruebas de <code>TransactionRepository</code> en H2 (en memoria) y en PostgreSQL 16 (Testcontainers).</p>
+    <!-- ===================================================== EJERCICIO B -->
+    <section class="vista" id="vista-b">
+      <h2 class="titulo"><span class="letra">B</span> Integración con base de datos</h2>
+      <p class="intro">Las <b>mismas 15 pruebas</b> de <code>TransactionRepository</code> se ejecutan en dos motores: H2 (en memoria, rápido)
+        y PostgreSQL 16 real, que Testcontainers levanta en Docker. Si pasan en ambos, la consulta funciona igual que en producción.</p>
       <div class="grid-2" id="bd-comparacion"></div>
+
       <div class="panel">
-        <h3>Datos de prueba: bordes de enero 2026</h3>
+        <h3>Datos de prueba: los bordes de enero 2026</h3>
+        <p class="nota">Consulta del rango <code>2026-01-01 00:00:00</code> → <code>2026-01-31 23:59:59</code>:</p>
         <div class="linea-tiempo">
-          <div class="evento evento--fuera"><span>2025-12-31 23:59:59</span><b>FUERA</b><em>50.00</em></div>
-          <div class="evento evento--borde"><span>2026-01-01 00:00:00</span><b>BORDE</b><em>100.00</em></div>
-          <div class="evento evento--dentro"><span>2026-01-15 12:30:00</span><b>DENTRO</b><em>200.00</em></div>
-          <div class="evento evento--borde"><span>2026-01-31 23:59:59</span><b>BORDE</b><em>300.00</em></div>
-          <div class="evento evento--fuera"><span>2026-02-01 00:00:00</span><b>FUERA</b><em>400.00</em></div>
+          <div class="evento evento--fuera"><span>31-dic 23:59:59</span><b>FUERA</b><em>1 s antes · 50,00</em></div>
+          <div class="evento evento--borde"><span>01-ene 00:00:00</span><b>BORDE</b><em>incluido · 100,00</em></div>
+          <div class="evento evento--dentro"><span>15-ene 12:30:00</span><b>DENTRO</b><em>incluido · 200,00</em></div>
+          <div class="evento evento--borde"><span>31-ene 23:59:59</span><b>BORDE</b><em>incluido · 300,00</em></div>
+          <div class="evento evento--fuera"><span>01-feb 00:00:00</span><b>FUERA</b><em>1 s después · 400,00</em></div>
         </div>
       </div>
+
       <div class="panel">
-        <h3>Resultado por prueba (H2 vs Postgres)</h3>
+        <h3>Cada prueba en H2 y en PostgreSQL</h3>
         <div id="bd-tabla" class="tabla-scroll"></div>
+      </div>
+
+      <div class="panel">
+        <h3>¿Por qué no basta con H2?</h3>
+        <div class="diferencias">
+          <div><b>Precisión de fechas</b><span>Postgres guarda microsegundos; H2 puede guardar nanosegundos. Una comparación exacta puede pasar en H2 y fallar en producción.</span></div>
+          <div><b>Palabras reservadas</b><span><code>TRANSACTION</code> es reservada; por eso la tabla se llama <code>transactions</code>.</span></div>
+          <div><b>Funciones y tipos</b><span><code>JSONB</code>, <code>date_trunc</code> e <code>ILIKE</code> solo existen en Postgres. H2 los rechaza o se comporta distinto.</span></div>
+          <div><b>Orden de NULL</b><span>En <code>ORDER BY ... ASC</code>, H2 pone los NULL primero y Postgres al final.</span></div>
+        </div>
+        <p class="enlaces"><a href="https://github.com/mateo-cuascota/Estrategia-Pruebas-MateoCuascota/blob/main/LEEME.md#diferencias-entre-h2-y-postgres-y-por-qué-importan" target="_blank" rel="noopener">Ver la tabla completa de diferencias en el LEEME ↗</a></p>
       </div>
     </section>
 
-    <!-- EJERCICIO C -->
-    <section id="ejercicio-c" class="seccion">
-      <h2>Ejercicio C · Contratos con Pact + WireMock</h2>
+    <!-- ===================================================== EJERCICIO C -->
+    <section class="vista" id="vista-c">
+      <h2 class="titulo"><span class="letra">C</span> Contratos con Pact + WireMock</h2>
+      <div class="flujo">
+        <div class="flujo__paso"><b>1 · Consumidor</b><span><code>PaymentClient</code> define qué espera de la API</span></div>
+        <div class="flujo__flecha">→</div>
+        <div class="flujo__paso flujo__paso--destacado"><b>2 · Contrato Pact</b><span>archivo JSON con request y response esperados</span></div>
+        <div class="flujo__flecha">→</div>
+        <div class="flujo__paso"><b>3 · Proveedor</b><span><code>PaymentController</code> real se verifica contra el contrato</span></div>
+      </div>
+
       <div class="panel">
         <h3>Contrato <code>POST /payments/authorize</code></h3>
         <p class="nota" id="pact-meta"></p>
         <div id="pact-interacciones" class="grid-2"></div>
       </div>
       <div class="grid-2">
-        <div class="panel">
-          <h3>Verificación del contrato</h3>
-          <div id="pact-pruebas"></div>
-        </div>
-        <div class="panel">
-          <h3>Simulaciones con WireMock</h3>
-          <div id="wiremock-pruebas"></div>
-        </div>
+        <div class="panel"><h3>Pruebas del contrato</h3><div id="pact-pruebas"></div></div>
+        <div class="panel"><h3>WireMock: fallos simulados</h3>
+          <p class="nota">WireMock imita la API para probar lo que el contrato no cubre: errores, timeouts y respuestas dañadas.</p>
+          <div id="wiremock-pruebas"></div></div>
       </div>
     </section>
 
-    <!-- TODAS LAS PRUEBAS -->
-    <section id="pruebas" class="seccion">
-      <h2>Todas las pruebas</h2>
-      <div class="filtros">
+    <!-- ===================================================== TODAS -->
+    <section class="vista" id="vista-pruebas">
+      <h2 class="titulo">Todas las pruebas</h2>
+      <div class="panel__cabecera">
         <input type="search" id="buscar" placeholder="Buscar prueba o clase…">
+        <a href="/resultados/build.log" target="_blank" rel="noopener">Log completo de Maven ↗</a>
       </div>
       <div id="suites"></div>
-      <p class="enlaces"><a href="/resultados/build.log" target="_blank" rel="noopener">Ver log completo de Maven ↗</a></p>
+    </section>
+
+    <!-- ===================================================== RÚBRICA -->
+    <section class="vista" id="vista-rubrica">
+      <h2 class="titulo">📋 Revisión contra la rúbrica</h2>
+      <p class="intro">Cada criterio se comprueba con los resultados reales de la última ejecución. Los puntos marcados como
+        <span class="chip chip--skip">manual</span> no se pueden comprobar automáticamente desde aquí.</p>
+      <div id="rubrica-total"></div>
+      <div id="rubrica"></div>
+    </section>
+
+    <section id="vacio" class="vacio" hidden>
+      <h2>Aún no hay resultados</h2>
+      <p>Pulsa el botón o ejecuta en la terminal:</p>
+      <pre>docker compose up --build</pre>
     </section>
   </main>
 
   <footer class="wrap pie">
-    Datos leídos de <code>/resultados</code> (Surefire, PIT y Pact) · se actualiza automáticamente mientras las pruebas corren.
+    Reportes en <code>/resultados</code> (Surefire · PIT · Pact) · Docker Engine vía <code>/docker</code> (solo lectura + arrancar pruebas) · se actualiza solo.
   </footer>
 
   <script src="app.js"></script>
