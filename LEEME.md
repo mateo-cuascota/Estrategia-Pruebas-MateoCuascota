@@ -94,9 +94,7 @@ docker compose down               # detener todo
 
 ---
 
-## 📸 Capturas e informe
-
-📄 **Informe en Word (editable):** [`Informe_Estrategia_Pruebas_MateoCuascota.docx`](Informe_Estrategia_Pruebas_MateoCuascota.docx). Incluye portada, explicación de cada ejercicio, las capturas como figuras, el cumplimiento de la rúbrica y la declaración de IA.
+## 📸 Capturas
 
 | # | Qué muestra | Archivo |
 |---|---|---|

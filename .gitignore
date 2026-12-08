@@ -13,3 +13,6 @@ bin/
 # Sistema operativo
 .DS_Store
 Thumbs.db
+
+# Informe de la entrega (Word/PDF): se entrega por Brightspace, no va al repositorio
+Informe_Estrategia_Pruebas_MateoCuascota.*
